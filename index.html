@@ -1,0 +1,108 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>V01 • Comparar vozes</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#091720;color:#fff9ee;font:16px system-ui;display:flex;align-items:center;justify-content:center;min-height:100dvh;gap:5vw;padding:20px}video{height:min(88vh,850px);max-width:100%;aspect-ratio:9/16;border-radius:14px;background:#000}main{width:min(365px,100%)}small{letter-spacing:.17em;color:#efa371}h1{font:normal 42px Georgia;margin:14px 0}p{line-height:1.55;color:#b5c5cb}section{display:grid;gap:9px}button{cursor:pointer;font:inherit;font-weight:600;border:1px solid #406072;background:#112935;color:inherit;text-align:left;border-radius:10px;padding:14px}button:hover{border-color:#efa371}button[aria-pressed=true]{background:#ffb382;color:#101d24}#again{margin-top:18px;background:transparent;padding:10px 16px;font-size:14px}
+@media(max-width:730px){body{flex-direction:column;gap:14px;padding:12px}video{height:54dvh}section{grid-template-columns:1fr 1fr}h1{font-size:26px;margin:6px 0}p{margin:6px 0 12px;font-size:14px}button{padding:10px}#again{margin-top:9px}}
+video{display:block;margin:auto;height:min(82dvh,810px);cursor:pointer}figure{margin:0;max-width:100%}footer{display:flex;align-items:center;gap:12px;margin-top:10px;font:14px system-ui}input{width:0;flex:1;accent-color:#ffb382}footer button{padding:9px;width:80px;text-align:center}button:disabled{opacity:.6}kbd{float:right;font:14px system-ui;border:1px solid;border-radius:5px;padding:0 7px}#msg{font-size:14px;color:#efa371}@media(max-width:730px){video{height:48dvh}figure{width:min(365px,100%)}}
+@media(max-width:730px){video{height:min(43dvh,calc(100dvh - 410px));min-height:220px}section button{font-size:14px;padding:9px 6px}kbd{padding:0 4px}body{gap:8px}#msg{margin:5px 0}#again{margin-top:10px}}@media(max-width:385px){kbd{font-size:11px;padding:1px 2px}}
+body{padding:0 10px;gap:4vw}figure{width:auto}video{object-fit:contain;width:auto;height:98dvh;min-height:0;border-radius:9px}main{width:min(395px,45vw)}footer{margin:16px 0}section button{padding:clamp(7px,1.5dvh,14px) 14px}#full,#again{font:600 15px system-ui;padding:9px 15px;margin:12px 4px 0 0}#full{background:#ffb382;color:#091720}
+@media(max-height:710px),(max-width:730px){h1{font-size:30px;margin:4px 0}p{margin:5px 0}section{grid-template-columns:1fr 1fr;gap:5px}section button{padding:7px 5px;font-size:14px}footer{margin:5px 0}#full,#again{padding:6px 12px;margin-top:6px}#msg{margin:4px 0;font-size:13px}}
+@media(max-width:730px),(max-height:550px){main small,h1,main>p:not(#msg){display:none}main{width:56vw}body{flex-direction:row}}
+@media(max-width:730px) and (orientation:portrait){body{flex-direction:column;gap:6px;padding:4px 6px}main{width:min(100%,470px)}figure{width:100%}video{height:min(calc(100dvh - 254px),173vw);min-height:200px;width:100%;background:transparent}}
+body.cinema{padding:0;background:#000;overflow:hidden}body.cinema figure{position:fixed;inset:0;width:100%;height:100%}body.cinema video{width:100%;height:100%;border-radius:0}body.cinema main,#exit{display:none}body.cinema #exit{display:block;position:fixed;top:14px;right:14px;background:#06111cbf;color:white;transition:opacity .3s}body.quiet #exit{opacity:0;pointer-events:none}
+</style>
+<figure><video muted playsinline preload="auto" poster="capa.jpg" ><source src="cj.mp4" type="video/mp4"><source src="alternativo.webm" type="video/webm"></video>
+</figure>
+<main><small>CJ TRABALHISTA IA · V01</small><h1>Comparar vozes</h1><p>Selecione uma voz ou use as teclas de 1 a 6 para trocar sem interromper o vídeo.</p><footer><button disabled id="play">Assistir</button><input aria-label="Posição" type="range" min="0" max="30" step=".01" value="0"><span>0:00 / 0:30</span></footer><section></section><button disabled id="again">Reiniciar</button> <button id="full">⛶ Tela cheia</button><p id="msg" role="status">Carregando as seis vozes…</p></main><button id="exit">Sair da tela cheia</button>
+<script>
+const $=s=>document.querySelector(s),v=$('video'),list=$('section'),play=$('#play'),pos=$('input'),again=$('#again'),msg=$('#msg');
+const names=['Lax','Otto','Victor Pinho','Roberta','Jessica','Alberto Rodríguez'],ctx=new (window.AudioContext||window.webkitAudioContext)();
+let active=0,tracks=[],src=null,waiting=true,origin=0;
+function stopVoice(){if(src){src.stop();src.disconnect();src=null}}
+function sync(){
+ stopVoice();if(v.paused||v.seeking||waiting||!tracks[active]||v.ended)return;
+ src=ctx.createBufferSource();src.buffer=tracks[active];src.connect(ctx.destination);
+ origin=ctx.currentTime-v.currentTime;src.start(0,v.currentTime)
+}
+async function start(){
+ try{
+  const resumed=ctx.resume();
+  if(v.paused)await Promise.all([resumed,v.play()]);else {await resumed;sync()}
+ }catch(e){if(e.name!=='AbortError')msg.textContent='Não foi possível iniciar. Toque em Assistir ou abra o link no Chrome.'}
+}
+function toggle(){if(!play.disabled){if(v.paused)start();else v.pause()}}
+names.forEach((name,i)=>{
+ const b=document.createElement('button');b.innerHTML=name+'<kbd>'+(i+1)+'</kbd>';b.disabled=true;list.append(b);
+ b.setAttribute('aria-pressed',i===0);
+ b.onclick=()=>{if(!tracks[i]){loadVoice(i);return}selectVoice(i);start()}
+});
+v.onplaying=()=>{waiting=false;sync()};v.onwaiting=()=>{waiting=true;stopVoice()};
+v.onplay=()=>play.textContent='Pausar';v.onpause=()=>{stopVoice();play.textContent='Assistir'};
+v.onseeking=stopVoice;v.onseeked=sync;
+v.ontimeupdate=()=>{pos.value=v.currentTime;$('span').textContent='0:'+String(Math.floor(v.currentTime)).padStart(2,'0')+' / 0:30';if(src&&Math.abs(ctx.currentTime-origin-v.currentTime)>.09)sync()};
+pos.oninput=()=>v.currentTime=+pos.value;play.onclick=v.onclick=toggle;again.onclick=()=>{v.currentTime=0;start()};
+document.onkeydown=e=>{if(e.altKey||e.ctrlKey||e.metaKey||e.repeat)return;if(/^[1-6]$/.test(e.key))list.children[+e.key-1].click();if(e.code==='Space'){e.preventDefault();toggle()}};
+
+const pending=new Set(),failed=new Set();
+function selectVoice(i){
+ list.children[active].setAttribute('aria-pressed',false);
+ active=i;list.children[i].setAttribute('aria-pressed',true);
+}
+function status(){
+ const ready=tracks.filter(Boolean).length;
+ play.disabled=again.disabled=!ready;
+ if(v.error){msg.textContent='Vídeo indisponível. Abra o link em outro navegador.';return}
+ msg.textContent=failed.size?'Toque em “Tentar” para carregar de novo a voz que falhou.':ready===6?'Barra de espaço para pausar e continuar.':ready+' de 6 vozes disponíveis. Carregando as demais…';
+}
+async function readTrack(url){
+ const ctl=new AbortController();let timer;
+ try{
+  return await Promise.race([new Promise((_,reject)=>{timer=setTimeout(()=>{ctl.abort();reject(Error('timeout'))},12000)}),
+   (async()=>{
+    const r=await fetch(url,{signal:ctl.signal});
+    if(!r.ok)throw Error(String(r.status));
+    const data=await r.arrayBuffer();
+    const track=await new Promise((ok,err)=>ctx.decodeAudioData(data,ok,err));
+    if(Math.abs(track.duration-30)>.25)throw Error('incomplete');
+    return track;
+   })()]);
+ }finally{clearTimeout(timer)}
+}
+async function loadVoice(i){
+ if(pending.has(i))return;
+ const b=list.children[i], badge=b.querySelector('kbd');
+ pending.add(i);failed.delete(i);b.disabled=true;badge.textContent='…';status();
+ const file=names[i].replace(' ','-').replace('í','i');
+ for(const suffix of ['.mp3','.m4a','.mp3?retry='+Date.now()]){
+  try{tracks[i]=await readTrack(file+suffix);break}catch(e){console.warn(file,e.message)}
+ }
+ pending.delete(i);b.disabled=false;
+ if(tracks[i]){
+  badge.textContent=i+1;
+  if(!tracks[active])selectVoice(i);
+ }else{failed.add(i);badge.textContent='Tentar'}
+ status();
+}
+v.onerror=status;
+names.forEach((_,i)=>loadVoice(i));
+
+const body=document.body;
+let hideTimer;
+function showExit(){
+ body.classList.remove('quiet');clearTimeout(hideTimer);
+ if(!v.paused&&body.classList.contains('cinema'))hideTimer=setTimeout(()=>body.classList.add('quiet'),2100)
+}
+function leave(){
+ body.classList.remove('cinema','quiet');
+ if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+}
+$('#full').onclick=()=>{
+ body.classList.add('cinema');showExit();
+ if(body.requestFullscreen)body.requestFullscreen().catch(()=>{});
+};
+$('#exit').onclick=leave;
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)leave()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')leave()});
+for(const ev of ['mousemove','touchstart'])document.addEventListener(ev,showExit,{passive:true});
+for(const ev of ['pause','play'])v.addEventListener(ev,showExit);
+</script></html>
